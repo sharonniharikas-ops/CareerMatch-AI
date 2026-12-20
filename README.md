@@ -127,3 +127,27 @@ The ATS score is based on the application's own scoring criteria and should be t
 ---
 
 If you find this project useful, consider giving the repository a ⭐.
+
+## Application Screenshots
+
+### Homepage
+![CareerMatch AI Homepage](screenshots/homepage.webp)
+
+### Features
+![CareerMatch AI Features](screenshots/features.webp)
+
+### Resume Upload
+![Resume Upload](screenshots/resume-upload.webp)
+
+### ATS Analysis Results
+![ATS Analysis Results](screenshots/ats-analysis-results.webp)
+
+### Job Description Matching
+![Job Description Matching](screenshots/job-description-matching.webp)
+
+### Job Matching Results
+![Job Matching Results](screenshots/job-matching-results.webp)
+
+### AI-Powered Resume Improvement
+![AI Resume Improvement](screenshots/ai-resume-improvement.webp)
+
