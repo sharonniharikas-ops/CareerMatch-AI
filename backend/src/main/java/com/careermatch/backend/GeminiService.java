@@ -5,13 +5,15 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 public class GeminiService {
@@ -100,13 +102,14 @@ public class GeminiService {
             )
         );
 
-        // Retry Gemini request up to 3 times for temporary 503 errors.
         Map<?, ?> response = null;
 
-        int maxAttempts = 3;
+        int maxAttempts = 5;
 
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+
             try {
+
                 response = restClient.post()
                     .uri("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent")
                     .header("x-goog-api-key", apiKey)
@@ -117,15 +120,42 @@ public class GeminiService {
 
                 break;
 
-            } catch (HttpServerErrorException.ServiceUnavailable exception) {
+            } catch (HttpStatusCodeException exception) {
 
-                if (attempt == maxAttempts) {
+                HttpStatusCode status = exception.getStatusCode();
+
+                boolean temporaryError =
+                    status.value() == 429 ||
+                    status.value() == 500 ||
+                    status.value() == 502 ||
+                    status.value() == 503 ||
+                    status.value() == 504;
+
+                if (!temporaryError) {
                     throw exception;
                 }
 
+                if (attempt == maxAttempts) {
+                    throw new RuntimeException(
+                        "Gemini AI is temporarily unavailable after 5 attempts. " +
+                        "Please wait a little and try again.",
+                        exception
+                    );
+                }
+
+                // Exponential backoff: approximately 2, 4, 8 and 16 seconds.
+                long delay = Math.min(
+                    2000L * (1L << (attempt - 1)),
+                    20000L
+                );
+
+                // Add a small random delay to avoid simultaneous retries.
+                delay += ThreadLocalRandom.current().nextLong(500L, 1500L);
+
                 try {
-                    Thread.sleep(1500L * attempt);
+                    Thread.sleep(delay);
                 } catch (InterruptedException interrupted) {
+
                     Thread.currentThread().interrupt();
 
                     throw new RuntimeException(
@@ -152,6 +182,13 @@ public class GeminiService {
 
         Map<?, ?> candidate = (Map<?, ?>) candidates.get(0);
         Map<?, ?> content = (Map<?, ?>) candidate.get("content");
+
+        if (content == null) {
+            throw new RuntimeException(
+                "Gemini returned no response content."
+            );
+        }
+
         List<?> parts = (List<?>) content.get("parts");
 
         if (parts == null || parts.isEmpty()) {
@@ -170,12 +207,14 @@ public class GeminiService {
         }
 
         try {
+
             return objectMapper.readValue(
                 responseText,
                 new TypeReference<Map<String, Object>>() {}
             );
 
         } catch (Exception exception) {
+
             throw new RuntimeException(
                 "Could not read Gemini's structured response. Please try again.",
                 exception

@@ -249,7 +249,16 @@ function App() {
       )
 
       if (!response.ok) {
-        throw new Error(`Server error: ${response.status}`)
+        let errorMessage = `Server error: ${response.status}`
+
+        try {
+          const errorData = await response.json()
+          errorMessage = errorData.message || errorMessage
+        } catch {
+          // Keep the HTTP status error if the response isn't JSON.
+        }
+
+        throw new Error(errorMessage)
       }
 
       const data = await response.json()
@@ -275,8 +284,9 @@ function App() {
     } catch (err) {
       console.error('AI improvement error:', err)
 
+      // Display the actual error instead of a generic message.
       setAiError(
-        'Unable to generate AI suggestions. Check your backend, Gemini API configuration and API quota.'
+        err.message || 'Unable to generate AI suggestions.'
       )
 
     } finally {
