@@ -7,6 +7,9 @@ import './App.css'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker
 
+// Backend API URL
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+
 const skillList = [
   'Java', 'Python', 'C++', 'JavaScript', 'TypeScript',
   'HTML', 'CSS', 'React', 'Node.js', 'SQL',
@@ -120,7 +123,7 @@ function App() {
         formData.append('file', file)
 
         const response = await fetch(
-          'http://localhost:8080/api/extract-docx',
+          `${API_URL}/api/extract-docx`,
           {
             method: 'POST',
             body: formData
@@ -178,7 +181,7 @@ function App() {
 
     try {
       const response = await fetch(
-        'http://localhost:8080/api/analyze-resume',
+        `${API_URL}/api/analyze-resume`,
         {
           method: 'POST',
           headers: {
@@ -235,7 +238,7 @@ function App() {
 
     try {
       const response = await fetch(
-        'http://localhost:8080/api/improve-resume',
+        `${API_URL}/api/improve-resume`,
         {
           method: 'POST',
           headers: {
@@ -798,7 +801,7 @@ function App() {
               </div>
             )}
 
-            {/* NEW: Parsed Resume Details */}
+            {/* Parsed Resume Details */}
             {analysis.parsedResume && (
               <div className="analysis-section parsed-resume-section">
                 <h3>📄 Parsed Resume Details</h3>
