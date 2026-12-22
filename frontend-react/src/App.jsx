@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { jsPDF } from 'jspdf'
 import * as pdfjsLib from 'pdfjs-dist'
@@ -225,7 +224,8 @@ function App() {
     }
   }
 
-  async function handleAIImprove() {
+  // The updated handleAIImprove function will follow in Part 2.
+    async function handleAIImprove() {
     if (!resumeText.trim()) {
       setAiError('Please upload your resume first.')
       return
@@ -236,6 +236,12 @@ function App() {
     setAiSuggestions(null)
     setAcceptedSuggestions({})
 
+    const controller = new AbortController()
+
+    const timeoutId = setTimeout(() => {
+      controller.abort()
+    }, 60000)
+
     try {
       const response = await fetch(
         `${API_URL}/api/improve-resume`,
@@ -244,7 +250,8 @@ function App() {
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ resumeText })
+          body: JSON.stringify({ resumeText }),
+          signal: controller.signal
         }
       )
 
@@ -256,6 +263,17 @@ function App() {
           errorMessage = errorData.message || errorMessage
         } catch {
           // Keep the HTTP status error if the response isn't JSON.
+        }
+
+        if (response.status === 429) {
+          errorMessage =
+            'Gemini API request limit reached. Please wait before trying again.'
+        } else if (response.status === 503) {
+          errorMessage =
+            'Gemini AI is currently experiencing high demand. Please try again later.'
+        } else if (response.status >= 500) {
+          errorMessage =
+            'Gemini AI is temporarily unavailable. Please try again later.'
         }
 
         throw new Error(errorMessage)
@@ -284,12 +302,18 @@ function App() {
     } catch (err) {
       console.error('AI improvement error:', err)
 
-      // Display the actual error instead of a generic message.
-      setAiError(
-        err.message || 'Unable to generate AI suggestions.'
-      )
+      if (err.name === 'AbortError') {
+        setAiError(
+          'The AI request took too long. Gemini may be busy. Please try again later.'
+        )
+      } else {
+        setAiError(
+          err.message || 'Unable to generate AI suggestions.'
+        )
+      }
 
     } finally {
+      clearTimeout(timeoutId)
       setAiLoading(false)
     }
   }
@@ -517,8 +541,7 @@ function App() {
         addText('No additional recommendations.')
       }
     }
-
-    y += 3
+        y += 3
     addHeading('General Recommendations')
     addText('Include relevant skills that you genuinely possess.')
     addText('Describe your projects and internship experience clearly.')
@@ -1005,7 +1028,7 @@ function App() {
             </p>
           </div>
         )}
-      </section>
+              </section>
 
       <section className="analyze" id="job-matching">
         <p className="section-tag">CAREER OPPORTUNITY</p>
@@ -1170,3 +1193,4 @@ function App() {
 }
 
 export default App
+
